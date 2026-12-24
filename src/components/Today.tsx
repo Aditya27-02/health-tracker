@@ -1,0 +1,152 @@
+import { useState } from 'react'
+import { newId, parseAmount, UNIT_LABEL } from '../lib/catalog.ts'
+import { addDays, type Day } from '../lib/dates.ts'
+import { dayProgress, doneOn, quickAdds, remaining, replan, stagesDone } from '../lib/engine.ts'
+import type { AppState, Exercise } from '../lib/types.ts'
+import type { Update } from '../lib/useStore.ts'
+import { Dialog } from './Dialog.tsx'
+import { Choices, NumberField } from './Fields.tsx'
+import { Figure, Line } from './Icon.tsx'
+import { Trail } from './Trail.tsx'
+
+function addLog(state: AppState, day: Day, exerciseId: string, amount: number): AppState {
+  if (!(amount > 0)) return state
+  return { ...state, logs: [...state.logs, { id: newId(), day, exerciseId, amount, at: Date.now() }] }
+}
+
+export function Today({ state, today, update, onAddGoal }: { state: AppState; today: Day; update: Update; onAddGoal: () => void }) {
+  const [open, setOpen] = useState<Exercise | null>(null)
+  const plan = state.plans[today]
+  const progress = dayProgress(state, today)
+  const exercises = state.exercises.filter((e) => !e.removed)
+  const wanted = exercises.filter((e) => plan?.targets[e.id])
+  const cards = [...wanted, ...exercises.filter((e) => !plan?.targets[e.id])]
+  const todays = state.logs.filter((l) => l.day === today)
+  const last = todays[todays.length - 1]
+  const done = progress === 1
+  const stage = stagesDone(state) + (done ? 0 : 1)
+
+  let title = 'Climb to the hut'
+  let sub = `Stage ${stage}, ${Math.round((progress ?? 0) * 100)}% of the way up`
+  if (done) {
+    title = 'You made it!'
+    sub = `Stage ${stage} is done. See you on the next one.`
+  } else if (progress === null) {
+    title = plan?.rest ? 'Rest day' : 'No targets today'
+    sub = plan?.rest ? 'Camp and recover. Nothing is lost.' : 'Anything you log still counts.'
+    if (!state.goals.length) sub = 'Add a goal to get daily targets.'
+    else if (!plan?.rest && state.goals.some((g) => g.type === 'consistency')) sub = 'Your goals ask for nothing more today.'
+  }
+
+  return (
+    <main className="today">
+      <div className="scene">
+        <div className="scene-head">
+          <div aria-live="polite">
+            <h1>{title}</h1>
+            <p>{sub}</p>
+          </div>
+          {last && (
+            <button
+              type="button"
+              className="plain"
+              onClick={() => update((s) => ({ ...s, logs: s.logs.filter((l) => l.id !== last.id) }))}
+            >
+              Undo
+            </button>
+          )}
+        </div>
+        <Trail progress={progress ?? 0} camping={progress === null} label={`Mountain trail. ${title}. ${sub}`} />
+        {!state.goals.length && <button type="button" className="primary float" onClick={onAddGoal}>Add a goal</button>}
+      </div>
+      <ul className="cards">
+        {cards.map((e) => {
+          const target = plan?.targets[e.id]
+          const amount = doneOn(state, today, e.id)
+          const full = target !== undefined && remaining(state, today, e.id) === 0
+          return (
+            <li key={e.id} className={full ? 'full' : ''}>
+              <button type="button" className="card-head" onClick={() => setOpen(e)} aria-label={`${e.name}: enter an exact amount`}>
+                <Figure id={e.id} />
+                <span>
+                  <strong>{e.name}</strong>
+                  <span>{target === undefined ? `${amount} ${UNIT_LABEL[e.unit]}` : `${amount} of ${target} ${UNIT_LABEL[e.unit]}`}</span>
+                </span>
+              </button>
+              <div className={target === undefined ? 'adds two' : 'adds'}>
+                {quickAdds(e.unit, target ?? e.level).map((n) => (
+                  <button key={n} type="button" aria-label={`Add ${n} ${UNIT_LABEL[e.unit]} to ${e.name}`} onClick={() => update((s, d) => addLog(s, d, e.id, n))}>
+                    +{n}
+                  </button>
+                ))}
+                {target !== undefined && (
+                  <button
+                    type="button"
+                    className="done"
+                    disabled={full}
+                    aria-label={full ? `${e.name} is done` : `Mark ${e.name} done`}
+                    onClick={() => update((s, d) => addLog(s, d, e.id, remaining(s, d, e.id)))}
+                  >
+                    <Line name="check" />
+                  </button>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      {open && <LogDialog state={state} today={today} exercise={open} update={update} onClose={() => setOpen(null)} />}
+    </main>
+  )
+}
+
+function LogDialog({ state, today, exercise, update, onClose }: { state: AppState; today: Day; exercise: Exercise; update: Update; onClose: () => void }) {
+  const [when, setWhen] = useState<'today' | 'yesterday'>('today')
+  const [text, setText] = useState('')
+  const [error, setError] = useState('')
+  const day = when === 'today' ? today : addDays(today, -1)
+  const unit = UNIT_LABEL[exercise.unit]
+  const logs = state.logs.filter((l) => l.day === day && l.exerciseId === exercise.id)
+  // Yesterday decides today's targets, so work them out again.
+  const change = (f: (s: AppState) => AppState) => update((s, now) => (day === now ? f(s) : replan(f(s), now)))
+  return (
+    <Dialog title={exercise.name} onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const amount = parseAmount(text, exercise.unit)
+          if (!amount) return setError(exercise.unit === 'reps' ? 'Enter a whole number.' : 'Enter a number.')
+          change((s) => addLog(s, day, exercise.id, amount))
+          onClose()
+        }}
+      >
+        <Choices
+          legend="Day"
+          name="log-day"
+          value={when}
+          options={[{ value: 'today', label: 'Today' }, { value: 'yesterday', label: 'Yesterday' }]}
+          onChange={setWhen}
+        />
+        <NumberField id="log-amount" label="Exact amount" value={text} onChange={setText} suffix={unit} whole={exercise.unit === 'reps'} />
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="primary" type="submit">Add</button>
+      </form>
+      {logs.length > 0 && (
+        <>
+          <h3>Logged {when}</h3>
+          <ul className="log-list">
+            {logs.map((l) => (
+              <li key={l.id}>
+                <span>{l.amount} {unit}</span>
+                <button type="button" className="plain" aria-label={`Delete ${l.amount} ${unit}`} onClick={() => change((s) => ({ ...s, logs: s.logs.filter((x) => x.id !== l.id) }))}>
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Dialog>
+  )
+}
