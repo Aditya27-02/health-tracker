@@ -48,3 +48,7 @@ Release builds are signed with your computer's Android debug key, which is fine 
 ## Built with
 
 React, TypeScript, Vite, [Capacitor](https://capacitorjs.com) (MIT), [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0) and the Overpass font (SIL Open Font License 1.1).
+
+## License
+
+[MIT](LICENSE). The libraries and font above keep their own licenses.

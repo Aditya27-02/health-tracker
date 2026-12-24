@@ -2,6 +2,7 @@
   "name": "health-tracker",
   "version": "1.0.0",
   "description": "Offline Android app with small daily fitness targets and a reader for your own training PDFs.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
