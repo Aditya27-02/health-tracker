@@ -1,24 +1,50 @@
 # Health tracker
 
-Sets health goals, turns them into small daily targets, and shows each day as a climb up a mountain trail.
+A free Android app that turns fitness goals into small daily targets and keeps your training PDFs at hand. It works fully offline: the app does not even ask Android for internet access.
+
+<p>
+  <img src="docs/images/today.png" width="240" alt="Today screen: a mountain trail above four exercise cards" />
+  <img src="docs/images/pdfs.png" width="240" alt="PDFs screen: a list with one added program" />
+  <img src="docs/images/reader.png" width="240" alt="A training table open in the PDF reader" />
+</p>
 
 ## What it does
 
 - **Goals:** reach an amount in one day, reach a total by a date, be active some days a week, or reach a body weight. Several can run at once.
 - **Daily targets:** they start from what you can do now. A met target rises a little next time, a missed one eases, and missed work is never added on top.
-- **Logging:** one tap marks a target done. Quick buttons add smaller amounts, and tapping an exercise's name takes an exact amount for today or yesterday.
-- **Data:** kept only in the browser on the phone. There is no login or server. Setup has a backup file to save and load.
+- **PDFs:** add your own programs from the phone or from Google Drive. They are copied into the app, and it remembers your page. Pinch or double-tap to zoom, swipe to turn pages. Files of around 100 MB work.
+- **Your data:** it stays on the phone. There is no account, server, tracking or advertising. Setup can save a backup file to Downloads and load it again. Backups do not include PDFs.
 
-## Working on it
+The app contains no training programs. Add only PDFs that you have the right to use.
 
-React, TypeScript and Vite, as a web app that can be added to a phone's home screen and opens offline.
+## Requirements
+
+Android 8.0 or later, with Android System WebView 120 or later. Phones update WebView through Google Play. If it is too old, the app says so.
+
+## Build it
+
+You need Node.js 22 or later, JDK 21, and the Android SDK with platform 37. Set `JAVA_HOME` and `ANDROID_HOME`.
 
     npm install
-    npm run dev      # local server
-    npm test         # target rules
+    npm run android                  # builds the screens and copies them into the Android project
+    cd android
+    ./gradlew assembleRelease        # gradlew.bat in the Windows command prompt
+
+The app is then at `android/app/build/outputs/apk/release/app-release.apk`. With USB or wireless debugging on, install it with:
+
+    adb install -r app/build/outputs/apk/release/app-release.apk
+
+Release builds are signed with your computer's Android debug key, which is fine for your own phone. Android accepts an update only if it has the same key, so keep `~/.android/debug.keystore`. Use a private key of your own before you publish the app anywhere.
+
+## Work on it
+
+    npm run dev      # opens the app in a browser, for quick changes
+    npm test         # target rules, backups and the PDF list
     npm run lint
-    npm run build    # type check and production build, in dist/
+    npm run build    # type check and production build
 
-The rules for targets are in `src/lib/engine.ts`. Each day's targets are stored when the day starts, so past days never change.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together, and [CONTRIBUTING.md](CONTRIBUTING.md) how to propose a change.
 
-Never commit personal health data, including backup files.
+## Built with
+
+React, TypeScript, Vite, [Capacitor](https://capacitorjs.com) (MIT), [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0) and the Overpass font (SIL Open Font License 1.1).

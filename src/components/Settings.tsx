@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { parseAmount, PRESETS, UNIT_LABEL } from '../lib/catalog.ts'
+import { saveBackup } from '../lib/backup.ts'
 import type { Day } from '../lib/dates.ts'
 import { goalExercises, replan } from '../lib/engine.ts'
 import { emptyState, STORAGE_KEY } from '../lib/storage.ts'
@@ -11,21 +12,11 @@ import { DayPicker, NumberField } from './Fields.tsx'
 import { Figure } from './Icon.tsx'
 import { RestoreButton } from './Restore.tsx'
 
-function saveBackup(state: AppState, today: Day) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `health-tracker-backup-${today}.json`
-  document.body.append(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
-
 export function Settings({ state, today, update }: { state: AppState; today: Day; update: Update }) {
   const [editing, setEditing] = useState<Exercise | null>(null)
   const [adding, setAdding] = useState(false)
   const [erasing, setErasing] = useState(false)
+  const [saved, setSaved] = useState('')
   const current = state.exercises.filter((e) => !e.removed)
   const removed = state.exercises.filter((e) => e.removed)
   const unused = PRESETS.filter((p) => !state.exercises.some((e) => e.id === p.id))
@@ -74,12 +65,13 @@ export function Settings({ state, today, update }: { state: AppState; today: Day
       </section>
       <section>
         <h2>Backup</h2>
-        <p>Your data is only on this phone. Clearing the browser's data erases it, so save a backup now and then.</p>
-        <button type="button" className="secondary" onClick={() => saveBackup(state, today)}>Save a backup file</button>
+        <p>Your data is only on this phone. Removing the app erases it, so save a backup now and then. Backups do not include your PDFs.</p>
+        <button type="button" className="secondary" onClick={() => saveBackup(state, today).then(setSaved, () => setSaved('No backup was saved.'))}>Save a backup file</button>
+        {saved && <p role="status">{saved}</p>}
         <RestoreButton onRestore={(next) => update(() => next)} />
         {erasing ? (
           <div className="note">
-            <p>Erase all goals, activity and weights from this phone? Only a backup file can bring them back.</p>
+            <p>Erase all goals, activity and weights from this phone? Only a backup file can bring them back. Your PDFs stay.</p>
             <div className="actions">
               <button type="button" className="secondary" onClick={() => setErasing(false)}>Keep my data</button>
               <button

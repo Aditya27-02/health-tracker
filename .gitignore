@@ -25,3 +25,9 @@ dist-ssr
 
 # Personal health data
 health-tracker-backup-*.json
+
+# Copied from pdfjs-dist by the build
+public/pdfjs
+
+# PDFs belong to their owners and stay on the phone
+*.pdf

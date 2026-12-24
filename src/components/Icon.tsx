@@ -29,6 +29,10 @@ const LINES = {
   today: 'M3 20 10 6l4 7 2-3 5 10z',
   goals: 'M6 21V4M6 4h12l-3 4.5L18 13H6',
   setup: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',
+  books: 'M6 3h9l4 4v14H6zM14.5 3v5H19M9.5 12.5h6M9.5 16.5h6',
+  back: 'M14.5 5l-7 7 7 7',
+  minus: 'M5 12h14',
+  plus: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6 6 18',
 }
 

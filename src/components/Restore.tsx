@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { parseState } from '../lib/storage.ts'
 import type { AppState } from '../lib/types.ts'
+import { Dialog } from './Dialog.tsx'
 
 export function RestoreButton({ onRestore }: { onRestore: (state: AppState) => void }) {
   const input = useRef<HTMLInputElement>(null)
@@ -25,7 +26,7 @@ export function RestoreButton({ onRestore }: { onRestore: (state: AppState) => v
       <button type="button" className="secondary" onClick={() => input.current?.click()}>Load a backup</button>
       {error && <p className="error" role="alert">{error}</p>}
       {found && (
-        <div className="note">
+        <Dialog title="Use this backup?" onClose={() => setFound(null)}>
           <p>
             This backup has {found.logs.length} logged {found.logs.length === 1 ? 'activity' : 'activities'} and {found.goals.length}{' '}
             {found.goals.length === 1 ? 'goal' : 'goals'}. It replaces what is in the app now.
@@ -43,7 +44,7 @@ export function RestoreButton({ onRestore }: { onRestore: (state: AppState) => v
               Use this backup
             </button>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   )

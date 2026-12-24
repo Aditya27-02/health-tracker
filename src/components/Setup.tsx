@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { parseAmount, PRESETS, UNIT_LABEL } from '../lib/catalog.ts'
+import { useBack } from '../lib/back.ts'
 import type { Day } from '../lib/dates.ts'
 import { emptyState } from '../lib/storage.ts'
 import type { AppState, Goal, Unit } from '../lib/types.ts'
@@ -47,8 +48,9 @@ export function Setup({ today, onDone }: { today: Day; onDone: (state: AppState)
   const go = (n: number) => {
     setError('')
     setStep(n)
-    window.scrollTo(0, 0)
+    document.querySelector('main')?.scrollTo(0, 0)
   }
+  useBack(() => go(step - 1), step > 0)
 
   return (
     <main className="page setup">
