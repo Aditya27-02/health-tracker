@@ -19,7 +19,7 @@ The app contains no training programs. Add only PDFs that you have the right to 
 
 ## Requirements
 
-Android 8.0 or later, with Android System WebView 120 or later. Phones update WebView through Google Play. If it is too old, the app says so.
+Android 8.0 or later, with Android System WebView 120 or later. Phones update WebView through Google Play. If it is too old, the app says so. Tested on Android 16 and 17.
 
 ## Build it
 
