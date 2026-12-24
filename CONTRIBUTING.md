@@ -1,15 +1,14 @@
 # Contributing
 
-Bug reports and small, focused pull requests are welcome. For a new feature, open an issue first.
+Thank you for helping. Bug reports and small, focused pull requests are welcome. For a new feature, open an issue first.
 
-Before you send a change:
+[AGENTS.md](AGENTS.md) has everything you need to catch up, for people and AI tools alike: how the app works, the rules, and the steps for getting a change into `main`.
 
-1. Run `npm run lint`, `npm test` and `npm run build`.
-2. Try it on an Android phone or emulator if it touches files, the back gesture or layout.
-3. Check it on a narrow screen (320 pixels wide) and with the phone held sideways.
+The short version:
 
-Keep in mind:
+- The app stays offline and private.
+- Never commit health data, backups, PDFs, or text copied from training programs.
+- Your own AI notes and settings may live in your branch, for example in `.ai/`, but not in `main`.
+- Every change passes `npm run lint`, `npm test`, `npm run build`, `npm run check:main` and `npm run test:phone` before it is merged.
 
-- The app stays offline. Do not add analytics, network calls or the internet permission.
-- Never commit health data, backup files or PDFs. This includes text copied from training programs.
-- Write what people read in the app in plain, short sentences.
+By contributing, you agree that your work is shared under the [MIT license](LICENSE).

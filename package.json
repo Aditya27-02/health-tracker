@@ -12,6 +12,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "node --test tests/*.test.ts",
+    "check:main": "node scripts/check-main.mjs",
+    "test:phone": "node scripts/test-phone.mjs",
     "android": "npm run build && cap sync android"
   },
   "dependencies": {

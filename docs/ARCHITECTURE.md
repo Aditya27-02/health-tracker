@@ -14,6 +14,8 @@ The screens are a React app. Capacitor packs them into an Android app and gives 
 | `src/lib/back.ts` | Decides what Android's back gesture closes. |
 | `src/components/` | One file per screen or shared control. `Reader.tsx` is the PDF reader. |
 | `scripts/copy-pdfjs.mjs` | Copies PDF.js fonts and image decoders into the app before each build. |
+| `scripts/test-phone.mjs` | Tests the app on a phone the way a person uses it. |
+| `scripts/check-main.mjs` | Keeps personal AI context, PDFs and backups out of `main`. |
 | `android/` | The Android project: permissions, icon, launch screen and signing. |
 
 ## Data on the phone

@@ -19,6 +19,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // A separate app, so that testing never touches the data of the real one.
+            applicationIdSuffix '.debug'
+        }
         release {
             // For installing on the owner's own phone. A store release needs its own key.
             signingConfig signingConfigs.debug

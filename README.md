@@ -42,8 +42,9 @@ Release builds are signed with your computer's Android debug key, which is fine 
     npm test         # target rules, backups and the PDF list
     npm run lint
     npm run build    # type check and production build
+    npm run test:phone   # uses the test app on a connected phone like a person would
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together, and [CONTRIBUTING.md](CONTRIBUTING.md) how to propose a change.
+New here? [AGENTS.md](AGENTS.md) brings people and AI tools up to speed: how the app works, the rules, and how to get a change into `main`. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together.
 
 ## Built with
 
