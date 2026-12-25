@@ -81,13 +81,17 @@ async function tap(name) {
     return all.find((e) => names(e).includes(${text(name)})) ?? all.find((e) => names(e).some((n) => n?.startsWith(${text(name)})))
   })()`
   await until(`something named ${text(name)}`, `!!${find}`)
-  await run(`${find}.scrollIntoView({ block: 'center' })`)
-  await wait(80)
-  const at = await run(`(() => {
-    const e = ${find}, r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2
-    const hit = document.elementFromPoint(x, y)
-    return hit && (e.contains(hit) || hit.contains(e)) ? { x, y } : null
-  })()`)
+  // The keyboard may still be sliding in, so look again until the screen is still.
+  let at = null
+  for (let i = 0; i < 20 && !at; i++) {
+    await run(`${find}.scrollIntoView({ block: 'center' })`)
+    await wait(100)
+    at = await run(`(() => {
+      const e = ${find}, r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2
+      const hit = document.elementFromPoint(x, y)
+      return hit && (e.contains(hit) || hit.contains(e)) ? { x, y } : null
+    })()`)
+  }
   if (!at) throw new Error(`${text(name)} is covered or off the screen`)
   await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
   await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
