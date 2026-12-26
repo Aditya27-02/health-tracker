@@ -1,5 +1,5 @@
 import { addDays, type Day, weekday, weekStart } from './dates.ts'
-import type { AppState, ExerciseGoal, Goal, Plan, Unit, VolumeGoal } from './types.ts'
+import type { AppState, ConsistencyGoal, ExerciseGoal, Goal, Plan, Unit, VolumeGoal } from './types.ts'
 
 /** Smallest amount worth asking for or changing, per unit. */
 export const STEP: Record<Unit, number> = { reps: 1, km: 0.1, min: 1 }
@@ -86,6 +86,20 @@ export function consistencyDays(state: AppState, goal: Goal, monday: Day, before
     if (won) n++
   }
   return n
+}
+
+const activeCount = (state: AppState) => state.activeDays.filter(Boolean).length
+
+/** Whether a habit goal asks for more days a week than are active, so it can never be reached. */
+export function needsMoreDays(state: AppState, goal: Goal): goal is ConsistencyGoal {
+  const count = activeCount(state)
+  return goal.type === 'consistency' && count > 0 && goal.daysPerWeek > count
+}
+
+/** Lower one habit goal to the number of active days. */
+export function lowerToActiveDays(state: AppState, goalId: string, today: Day): AppState {
+  const goals = state.goals.map((g) => (g.id === goalId && needsMoreDays(state, g) ? { ...g, daysPerWeek: activeCount(state) } : g))
+  return replan({ ...state, goals }, today)
 }
 
 /** This goal's level for one exercise on `day`, or null when it asks for nothing. */
