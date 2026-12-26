@@ -1,0 +1,22 @@
+name: Something does not work
+description: The app did something wrong, or a target looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: Please use made-up numbers. Leave out your real health data, backup files and pages from your PDFs.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Phone, Android version and WebView version
+      description: The WebView version is in Android's settings, under Apps, Android System WebView. In a browser, name the browser.

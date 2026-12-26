@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 
 const personal = [
-  /(^|\/)\.(ai|aider[^/]*|claude|codex|continue|cursor|gemini|roo|windsurf)(\/|$)/i,
+  /(^|\/)\.(ai|aider[^/]*|claude|codex|context|continue|cursor|gemini|roo|windsurf)(\/|$)/i,
   /(^|\/)(\.cursorrules|\.windsurfrules|GEMINI\.md|copilot-instructions\.md)$/i,
   /\.local\.(md|json)$/i,
   /.+\/(AGENTS|CLAUDE)\.md$/i,

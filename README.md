@@ -1,5 +1,7 @@
 # Health tracker
 
+[![Check](https://github.com/Reeju2019/health-tracker/actions/workflows/check.yml/badge.svg)](https://github.com/Reeju2019/health-tracker/actions/workflows/check.yml)
+
 A free Android app that turns fitness goals into small daily targets and keeps your training PDFs at hand. It works fully offline: the app does not even ask Android for internet access.
 
 <p>
@@ -45,6 +47,10 @@ Release builds are signed with your computer's Android debug key, which is fine 
     npm run test:phone   # uses the test app on a connected phone like a person would
 
 New here? [AGENTS.md](AGENTS.md) brings people and AI tools up to speed: how the app works, the rules, and how to get a change into `main`. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together.
+
+## Help wanted
+
+Help is welcome, also from people who are new to open source. Start with a [good first issue](https://github.com/Reeju2019/health-tracker/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and read [CONTRIBUTING.md](CONTRIBUTING.md). Found a bug, or missing something? [Open an issue](https://github.com/Reeju2019/health-tracker/issues/new/choose).
 
 ## Built with
 

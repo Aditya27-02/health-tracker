@@ -26,6 +26,9 @@ dist-ssr
 # Personal health data
 health-tracker-backup-*.json
 
+# Private planning notes. What everyone needs belongs in AGENTS.md
+.context/
+
 # Copied from pdfjs-dist by the build
 public/pdfjs
 

@@ -84,7 +84,7 @@ The test app is called "Health tracker (test)" and has its own data, so it never
 
 ## Your own AI context
 
-You may keep your own notes, prompts or tool settings in your own branch, in a folder named `.ai/`. Settings that your tool wants elsewhere, such as `.claude/` or `.cursor/`, are fine there too.
+You may keep your own notes, prompts or tool settings in your own branch, in a folder named `.ai/`. Settings that your tool wants elsewhere, such as `.claude/` or `.cursor/`, are fine there too. A folder named `.context/` is for notes that never leave your computer: git ignores it.
 
 They must not reach `main`. Remove them before you merge: `npm run check:main` finds them, and the check on every pull request fails while they are there. "Squash and merge" also keeps them out of the history of `main`.
 
