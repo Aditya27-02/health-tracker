@@ -113,6 +113,15 @@ test('two goals on one exercise ask for the larger amount once', () => {
   assert.deepEqual(s.plans[MON].targets, { push: 20, walk: 1 })
 })
 
+test('plans created after a mistaken future date are discarded on return to today', () => {
+  const future = addDays(MON, 21)
+  const openedAhead = ensurePlans(base([reach()]), future)
+  const corrected = ensurePlans(openedAhead, MON)
+  const expected = ensurePlans(base([reach()]), MON)
+
+  assert.deepEqual(corrected.plans, expected.plans)
+})
+
 test('a consistency week stops asking once it is won, then starts again', () => {
   const { state } = live(base([habit]), 3, 1)
   assert.equal(consistencyDays(state, habit, MON, addDays(MON, 7)), 3)
