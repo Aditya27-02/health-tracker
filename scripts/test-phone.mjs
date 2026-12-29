@@ -76,7 +76,7 @@ const check = async (what, expression) => {
 async function tap(name) {
   const find = `(() => {
     const top = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document
-    const all = [...top.querySelectorAll('button, label, input')]
+    const all = [...top.querySelectorAll('button, label, input, a')]
     const names = (e) => [e.getAttribute('aria-label'), e.textContent.trim()]
     return all.find((e) => names(e).includes(${text(name)})) ?? all.find((e) => names(e).some((n) => n?.startsWith(${text(name)})))
   })()`
@@ -93,9 +93,12 @@ async function tap(name) {
     })()`)
   }
   if (!at) throw new Error(`${text(name)} is covered or off the screen`)
+  await run(`window.clicked = false; addEventListener('click', () => (window.clicked = true), { capture: true, once: true })`)
   await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
   await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await wait(120)
+  // Some phones take a moment to turn a touch into a click. Scrolling earlier would move the click to something else.
+  await until(`the tap on ${text(name)} to arrive`, 'window.clicked', 2000)
+  await wait(60)
 }
 
 async function type(selector, value) {
@@ -127,6 +130,8 @@ const back = async () => {
   adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
   await wait(500)
 }
+/** The app that the phone shows now. */
+const inFront = () => adb('shell', 'dumpsys', 'activity', 'activities').match(/^.*ResumedActivity.*$/m)?.[0] ?? ''
 const restart = async () => {
   // Android writes a change to disk about a second after it is made.
   await wait(2000)
@@ -146,12 +151,16 @@ const choose = (accept, files) =>
     input.dispatchEvent(new Event('change', { bubbles: true }))
   })()`)
 
+/** Make a PDF. Each page is a list of texts with their size and place, counted from the bottom left, and sometimes a link. */
 function makePdf(pages) {
-  const kids = Array.from({ length: pages }, (_, i) => `${4 + i * 2} 0 R`).join(' ')
-  const parts = ['<</Type/Catalog/Pages 2 0 R>>', `<</Type/Pages/Kids[${kids}]/Count ${pages}>>`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>']
-  for (let i = 0; i < pages; i++) {
-    const draw = `BT /F 48 Tf 60 700 Td (Page ${i + 1}) Tj ET`
-    parts.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F 3 0 R>>>>/Contents ${5 + i * 2} 0 R>>`)
+  const kids = pages.map((_, i) => `${4 + i * 2} 0 R`).join(' ')
+  const parts = ['<</Type/Catalog/Pages 2 0 R>>', `<</Type/Pages/Kids[${kids}]/Count ${pages.length}>>`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>']
+  for (const [i, page] of pages.entries()) {
+    const draw = page.map(([size, x, y, words]) => `BT /F ${size} Tf ${x} ${y} Td (${words}) Tj ET`).join('\n')
+    const links = page.flatMap(([size, x, y, words, link]) =>
+      link ? `<</Type/Annot/Subtype/Link/Rect[${x} ${y - size / 4} ${x + words.length * size * 0.6} ${y + size}]/A<</S/URI/URI(${link})>>>>` : [],
+    )
+    parts.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F 3 0 R>>>>/Annots[${links.join('')}]/Contents ${5 + i * 2} 0 R>>`)
     parts.push(`<</Length ${draw.length}>>stream\n${draw}\nendstream`)
   }
   let pdf = '%PDF-1.7\n'
@@ -162,6 +171,30 @@ function makePdf(pages) {
   })
   const start = pdf.length
   return `${pdf}xref\n0 ${parts.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${o} 00000 n \n`).join('')}trailer<</Size ${parts.length + 1}/Root 1 0 R>>\nstartxref\n${start}\n%%EOF`
+}
+
+/** A made-up training day: a title above a table. A fourth cell is the address that the exercise links to. */
+const trainingDay = (y, name, rows) => [
+  [16, 60, y, name],
+  ...[['Exercise', 'Sets', 'Reps'], ...rows].flatMap((cells, i) => cells.slice(0, 3).map((words, c) => [11, [60, 300, 380][c], y - 30 - i * 20, words, c === 0 ? cells[3] : undefined])),
+]
+
+/** Move everything one day into the past, as if the owner came back tomorrow. */
+async function nextDay() {
+  // A change must be stored before it is moved.
+  await wait(500)
+  await run(`(() => {
+    const shift = (d) => { const t = new Date(d + 'T12:00'); t.setDate(t.getDate() - 1); return t.toLocaleDateString('sv') }
+    const s = JSON.parse(localStorage['health-tracker:v1'])
+    s.activeDays = s.activeDays.map(() => true)
+    for (const l of s.logs) l.day = shift(l.day)
+    for (const w of s.weights) w.day = shift(w.day)
+    for (const g of s.goals) g.start = shift(g.start)
+    if (s.program) s.program.from.day = shift(s.program.from.day)
+    s.plans = Object.fromEntries(Object.entries(s.plans).map(([d, p]) => [shift(d), p]))
+    localStorage['health-tracker:v1'] = JSON.stringify(s)
+  })()`)
+  await restart()
 }
 
 const steps = {
@@ -308,24 +341,13 @@ const steps = {
     const before = JSON.stringify(await state())
     await restart()
     await check('nothing was lost', `localStorage['health-tracker:v1'] === ${text(before)}`)
-    // Move everything one day into the past, as if the owner came back tomorrow.
-    await run(`(() => {
-      const shift = (d) => { const t = new Date(d + 'T12:00'); t.setDate(t.getDate() - 1); return t.toLocaleDateString('sv') }
-      const s = JSON.parse(localStorage['health-tracker:v1'])
-      s.activeDays = s.activeDays.map(() => true)
-      for (const l of s.logs) l.day = shift(l.day)
-      for (const w of s.weights) w.day = shift(w.day)
-      for (const g of s.goals) g.start = shift(g.start)
-      s.plans = Object.fromEntries(Object.entries(s.plans).map(([d, p]) => [shift(d), p]))
-      localStorage['health-tracker:v1'] = JSON.stringify(s)
-    })()`)
-    await restart()
+    await nextDay()
     await sees('0% of the way up')
     const s = await state()
     await check('yesterday is kept and today is new', String(Object.keys(s.plans).length === Object.keys(JSON.parse(before).plans).length + 1))
   },
   async 'PDFs'() {
-    const program = makePdf(5)
+    const program = makePdf([1, 2, 3, 4, 5].map((n) => [[48, 60, 700, `Page ${n}`]]))
     await tap('PDFs')
     await choose('pdf', [['Leg_day.pdf', program], ['Notes.pdf', '<html>'], ['Broken.pdf', '%PDF-1.7 nothing here']])
     await sees('Notes is not a PDF')
@@ -359,6 +381,65 @@ const steps = {
     await tap('Remove')
     await gone('Page 4 of 5')
     await check('the file was deleted', String(!adb('shell', 'run-as', APP, 'ls', 'files/books').includes('.pdf')))
+  },
+  async 'exercises from a PDF, and back to your own'() {
+    const plan = makePdf([
+      [...trainingDay(780, 'Workout A', [['Demo press', '2', '8-10', 'https://youtu.be/abcdefghijk?si=x'], ['Demo row', '3', '12']]), ...trainingDay(560, 'Workout B', [['Demo lunge', '2', '10-12']])],
+    ])
+    await choose('pdf', [['Made_up_plan.pdf', plan], ['Talk.pdf', makePdf([[[12, 60, 700, 'Most people do 3 sets of 10 when they start.']]])]])
+    await sees('No training plan was found in Talk')
+    await tap('OK')
+    await sees('Made up plan has a training plan: 2 training days with 3 exercises.')
+    await tap('See the plan')
+    await sees('3 exercises, 1 with a video')
+    await back()
+    await check('back closed the plan', `!document.querySelector('dialog[open]')`)
+    await tap('See the plan')
+    await tap('Use this plan')
+    await sees('Workout A, 0% of the way up')
+    await sees('0 of 16 reps')
+    await sees('PDF: 2 × 8–10')
+    const leadsTo = (name, address) => check(`${name} leads to ${address}`, `document.querySelector('a[aria-label="${name}"]')?.href === ${text(address)}`)
+    await leadsTo('Watch the video for Demo press on YouTube', 'https://youtu.be/abcdefghijk')
+    await leadsTo('Search YouTube for Demo row', 'https://www.youtube.com/results?search_query=Demo%20row%20exercise%20how%20to')
+    await tap('Watch the video for Demo press')
+    await wait(1500)
+    if (inFront().includes(`${APP}/`)) throw new Error('The video did not open outside the app')
+    adb('shell', 'am', 'start', '-W', '-n', `${APP}/com.reeju.healthtracker.MainActivity`)
+    await sees('0 of 16 reps')
+    await tap('Add 8 reps to Demo press')
+    await tap('Mark Demo press done')
+    await tap('Mark Demo row done')
+    await sees('36 of 36 reps')
+    await nextDay()
+    await sees('Workout B, 0% of the way up')
+    await sees('0 of 20 reps')
+    // Nothing was done, so the same training day comes again and asks for a little less.
+    await nextDay()
+    await sees('Workout B, 0% of the way up')
+    await sees('0 of 19 reps')
+    await tap('Mark Demo lunge done')
+    await nextDay()
+    await sees('Workout A, 0% of the way up')
+    await sees('0 of 17 reps')
+    await tap('Goals')
+    await sees('The exercises of Made up plan count for this goal')
+    await tap('Setup')
+    await tap('Open the plan')
+    await tap('Stop using this plan')
+    await tap('Stop using it')
+    await gone('Open the plan')
+    await tap('Today')
+    await gone('PDF:')
+    await check('the habit asks for the own exercises again', `(() => {
+      const s = JSON.parse(localStorage['health-tracker:v1'])
+      return !s.program && 'squats' in Object.entries(s.plans).sort().at(-1)[1].targets
+    })()`)
+    // Use it again, so that the next steps run with a plan.
+    await tap('PDFs')
+    await tap('Find exercises in Made up plan')
+    await tap('Use this plan')
+    await sees('PDF: 2 × 8–10')
   },
   async 'backup, erase and restore'() {
     await tap('Setup')
