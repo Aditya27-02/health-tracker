@@ -122,6 +122,24 @@ test('plans created after a mistaken future date are discarded on return to toda
   assert.deepEqual(corrected.plans, expected.plans)
 })
 
+test('a date in the past for a moment leaves every real day as it was', () => {
+  const today = addDays(MON, 150)
+  // The last ten days were missed.
+  const { state } = live(base([reach(), habit]), 150, (i) => (i < 140 ? 1 : 0))
+  for (const wrong of ['2020-01-01', addDays(MON, 60), addDays(MON, 135)]) {
+    const back = ensurePlans(ensurePlans(state, wrong), today)
+    for (const day of Object.keys(state.plans)) assert.deepEqual(back.plans[day], state.plans[day], `${day}, opened on ${wrong}`)
+    assert.deepEqual(back.plans[today], ensurePlans(state, today).plans[today])
+    assert.equal(stagesDone(back), stagesDone(state))
+  }
+})
+
+test('a weight alone also shows that the date is in the past', () => {
+  const { state } = live({ ...base([habit]), weights: [{ day: addDays(MON, 20), kg: 80 }] }, 21, 0)
+  const back = ensurePlans(ensurePlans(state, '2020-01-01'), addDays(MON, 20))
+  for (const day of Object.keys(state.plans)) assert.deepEqual(back.plans[day], state.plans[day])
+})
+
 test('a consistency week stops asking once it is won, then starts again', () => {
   const { state } = live(base([habit]), 3, 1)
   assert.equal(consistencyDays(state, habit, MON, addDays(MON, 7)), 3)

@@ -53,6 +53,14 @@ test('a PDF brings its exercises, and one the owner already has is not doubled',
   assert.deepEqual(targets(s, 0), { [bench]: 16, pushups: 20 })
 })
 
+test('a date in the past for a moment does not count as missed training', () => {
+  // Started on a rest day, so nothing was asked for yet.
+  const s = startProgram({ ...own(), activeDays: [false, true, true, true, true, true, true] }, book, choice, 'p', MON)
+  const back = ensurePlans(ensurePlans(ensurePlans(s, '2020-01-01'), MON), day(1))
+  assert.deepEqual(targets(back, 1), { [bench]: 16, pushups: 20 })
+  assert.deepEqual(back.plans[day(1)], ensurePlans(s, day(1)).plans[day(1)])
+})
+
 test('an exercise that the app knows is the same one when it comes from a PDF', () => {
   const s = startProgram({ ...own(), exercises: [] }, book, choice, 'p', MON)
   assert.deepEqual(s.exercises.map((e) => e.id), [bench, 'pushups', squat, 'pdf:min:plank'])

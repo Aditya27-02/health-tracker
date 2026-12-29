@@ -224,7 +224,8 @@ export function buildPlan(state: AppState, day: Day): Plan {
   const plan: Plan = { rest: !isActive(state, day), tracks: {}, targets: {} }
   if (plan.rest) return plan
   const { program } = state
-  const index = trainingIndex(state, day)
+  // Like a goal, a training plan asks for nothing on a day before it was started.
+  const index = program && program.from.day <= day ? trainingIndex(state, day) : null
   if (program && index !== null) {
     const levels: Record<string, number> = {}
     for (const { exerciseId: id, work } of trainingItems(state, program, index)) {
@@ -257,8 +258,9 @@ export function buildPlan(state: AppState, day: Day): Plan {
 /** Make sure every day up to today has its plan, oldest first, so missed days ease the next ones. */
 export function ensurePlans(state: AppState, today: Day): AppState {
   if (!state.ready) return state
-  const plans = Object.fromEntries(Object.entries(state.plans).filter(([day]) => day <= today))
-  const current = Object.keys(plans).length === Object.keys(state.plans).length ? state : { ...state, plans }
+  // Plans after today were made while the date was wrong. With an entry after today, today is the wrong date, and those days were real.
+  const early = Object.keys(state.plans).some((d) => d > today) && ![...state.logs, ...state.weights].some((e) => e.day > today)
+  const current = early ? { ...state, plans: Object.fromEntries(Object.entries(state.plans).filter(([d]) => d <= today)) } : state
   if (current.plans[today]) return current
   const last = Object.keys(current.plans).reduce((a, b) => (b > a ? b : a), '')
   let day = last && last < today ? addDays(last, 1) : today
