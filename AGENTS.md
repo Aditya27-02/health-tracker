@@ -111,6 +111,7 @@ If you learned something that everyone needs, add it to this file instead.
 ## Known limits
 
 - A change reaches the phone's storage about a second after it is made. Force-stopping the app within that second can lose the last tap.
+- Targets that were made too early, while the phone's date was ahead, are removed once the date is right. If something was logged on such a day, they stay: the app cannot know which date is wrong, and a real day must never be lost.
 - PDFs with a password cannot be added, and backups do not include PDFs.
 - The PDF reader shows pages as pictures: there is no text search or selection.
 - A video button hands an address to Android. The app cannot know whether the video still exists, or whether the phone is online.
