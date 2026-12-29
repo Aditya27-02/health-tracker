@@ -256,11 +256,14 @@ export function buildPlan(state: AppState, day: Day): Plan {
 
 /** Make sure every day up to today has its plan, oldest first, so missed days ease the next ones. */
 export function ensurePlans(state: AppState, today: Day): AppState {
-  if (!state.ready || state.plans[today]) return state
-  const last = Object.keys(state.plans).reduce((a, b) => (b > a ? b : a), '')
+  if (!state.ready) return state
+  const plans = Object.fromEntries(Object.entries(state.plans).filter(([day]) => day <= today))
+  const current = Object.keys(plans).length === Object.keys(state.plans).length ? state : { ...state, plans }
+  if (current.plans[today]) return current
+  const last = Object.keys(current.plans).reduce((a, b) => (b > a ? b : a), '')
   let day = last && last < today ? addDays(last, 1) : today
   if (day < addDays(today, -MAX_GAP_DAYS)) day = addDays(today, -MAX_GAP_DAYS)
-  let next = state
+  let next = current
   for (; day <= today; day = addDays(day, 1)) {
     next = { ...next, plans: { ...next.plans, [day]: buildPlan(next, day) } }
   }
