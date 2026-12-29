@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { parseAmount, UNIT_LABEL } from '../lib/catalog.ts'
 import { addDays, type Day, daysBetween, formatDay, weekStart } from '../lib/dates.ts'
-import { bestDay, consistencyDays, dayProgress, forecast, goalExercises, goalReached, latestWeight, replan, stagesDone, totalBetween } from '../lib/engine.ts'
+import { bestDay, consistencyDays, dayProgress, forecast, goalExercises, goalReached, latestWeight, lowerToActiveDays, needsMoreDays, replan, stagesDone, totalBetween } from '../lib/engine.ts'
 import type { AppState, BodyGoal, Goal } from '../lib/types.ts'
 import type { Update } from '../lib/useStore.ts'
 import { Dialog } from './Dialog.tsx'
@@ -47,6 +47,26 @@ export function Goals(props: { state: AppState; today: Day; update: Update; addi
         </Dialog>
       )}
     </main>
+  )
+}
+
+/** Shown for a habit goal that asks for more days than are active, until one of the two changes. */
+export function TooFewDays({ state, goal, update }: { state: AppState; goal: Goal; update: Update }) {
+  if (!needsMoreDays(state, goal)) return null
+  const count = state.activeDays.filter(Boolean).length
+  const days = `${count} ${count === 1 ? 'day' : 'days'}`
+  const names = Object.keys(goal.exercises).map((id) => state.exercises.find((e) => e.id === id)?.name ?? 'Exercise')
+  return (
+    <div className="note" role="status">
+      <p>
+        Your goal of {goal.daysPerWeek} days a week ({names.join(', ')}) cannot be reached with {days} active. Pick more active days in Setup, or lower the goal.
+      </p>
+      <div className="actions">
+        <button type="button" className="secondary" onClick={() => update((s, now) => lowerToActiveDays(s, goal.id, now))}>
+          Lower goal to {days}
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -141,6 +161,7 @@ function GoalCard({ goal, state, today, update }: { goal: Goal; state: AppState;
       <h2>{title}</h2>
       <div className="bar" aria-hidden="true"><i style={{ width: `${part * 100}%` }} /></div>
       <p>{status}</p>
+      <TooFewDays state={state} goal={goal} update={update} />
       {paused && <p className="note">Paused, because its exercises were removed. Add one back in Setup to go on.</p>}
       {goal.type !== 'consistency' && !paused && (
         <p>

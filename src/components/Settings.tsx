@@ -9,6 +9,7 @@ import type { Update } from '../lib/useStore.ts'
 import { Dialog } from './Dialog.tsx'
 import { ExerciseForm } from './ExerciseForm.tsx'
 import { DayPicker, NumberField } from './Fields.tsx'
+import { TooFewDays } from './Goals.tsx'
 import { Figure } from './Icon.tsx'
 import { RestoreButton } from './Restore.tsx'
 
@@ -62,6 +63,9 @@ export function Settings({ state, today, update }: { state: AppState; today: Day
       <section>
         <DayPicker days={state.activeDays} onChange={(activeDays) => update((s, now) => replan({ ...s, activeDays }, now))} />
         <p className="hint">Other days are rest days.</p>
+        {state.goals.map((g) => (
+          <TooFewDays key={g.id} state={state} goal={g} update={update} />
+        ))}
       </section>
       <section>
         <h2>Backup</h2>

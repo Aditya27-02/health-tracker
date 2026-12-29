@@ -8,6 +8,8 @@ import {
   ensurePlans,
   forecast,
   goalReached,
+  lowerToActiveDays,
+  needsMoreDays,
   quickAdds,
   replan,
   stagesDone,
@@ -162,4 +164,35 @@ test('a backup round-trips and a broken one is refused', () => {
   assert.equal(parseState('nope'), null)
   assert.equal(parseState(JSON.stringify({ ...state, logs: [{ id: 'x' }] })), null)
   assert.equal(parseState(JSON.stringify({ ...state, activeDays: Array(7).fill(false) })), null)
+})
+
+const days = (count: number) => Array.from({ length: 7 }, (_, i) => i < count)
+
+test('after the offered lowering, a habit goal is reached by meeting every target', () => {
+  for (let active = 1; active <= 7; active++) {
+    for (let wanted = 1; wanted <= 7; wanted++) {
+      const goal: Goal = { ...habit, daysPerWeek: wanted }
+      let state: AppState = { ...base([goal]), activeDays: days(active) }
+      assert.equal(needsMoreDays(state, goal), wanted > active, `${wanted} of ${active}`)
+      if (needsMoreDays(state, goal)) state = lowerToActiveDays(state, goal.id, MON)
+      assert.ok(goalReached(live(state, 7, 1).state, state.goals[0], addDays(MON, 6)), `${wanted} of ${active}`)
+    }
+  }
+})
+
+test('lowering one habit goal leaves the other goals and past days alone', () => {
+  const five: Goal = { ...habit, daysPerWeek: 5 }
+  const six: Goal = { ...habit, id: 'd', daysPerWeek: 6 }
+  const before = { ...live(base([five, six, reach()]), 3, 1).state, activeDays: days(2) }
+  const after = lowerToActiveDays(before, 'c', addDays(MON, 3))
+  assert.deepEqual(after.goals, [{ ...five, daysPerWeek: 2 }, six, reach()])
+  for (const d of [MON, addDays(MON, 1), addDays(MON, 2)]) assert.deepEqual(after.plans[d], before.plans[d])
+  assert.equal(before.goals[0], five)
+})
+
+test('only a habit goal can need more active days, and none does without any', () => {
+  const state = { ...base([]), activeDays: days(2) }
+  assert.equal(needsMoreDays(state, reach()), false)
+  assert.equal(needsMoreDays(state, volume()), false)
+  assert.equal(needsMoreDays({ ...state, activeDays: days(0) }, habit), false)
 })
